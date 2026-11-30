@@ -206,7 +206,6 @@
             <i class="bi bi-book-half me-1" style="color: #D4A64A;"></i>
             Sistema de Gestión de Biblioteca
         </div>
-
     </div>
 
 </body>

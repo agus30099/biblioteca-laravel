@@ -9,36 +9,116 @@ use Illuminate\Http\Request;
 
 class LibroController extends Controller
 {
-    public function index(Request $request)
-    {
-        $buscar = $request->get('buscar');
-        
-        $libros = Libro::with(['categoria', 'autor', 'resenas'])
-            ->when($buscar, function ($query, $buscar) {
-                return $query->where('titulo', 'like', "%$buscar%");
-            })->latest()->paginate(10);
+    
+public function index(Request $request)
+{
+    $buscar = $request->get('buscar');
 
-        // ✅ NUEVO: Obtener los libros que el lector ya tiene solicitados o reservados
-        $prestamosUsuario = [];
-        $reservasUsuario = [];
+    $libros = Libro::with(['categoria', 'autor', 'resenas'])
+        ->when($buscar, function ($query, $buscar) {
+            return $query->where('titulo', 'like', "%$buscar%");
+        })
+        ->latest()
+        ->paginate(10);
 
-        if (auth()->check() && auth()->user()->isLector()) {
-            $lector = \App\Models\Lector::where('email', auth()->user()->email)->first();
-            if ($lector) {
-                // Libros con préstamo activo (Solicitado, Aprobado o Prestado)
-                $prestamosUsuario = \App\Models\Prestamo::where('lector_id', $lector->id)
-                    ->whereIn('estado', ['Solicitado', 'Aprobado', 'Prestado'])
-                    ->pluck('libro_id')->toArray();
+    $prestamosUsuario = [];
+    $reservasUsuario = [];
+    $recomendados = collect();
 
-                // Libros con reserva pendiente
-                $reservasUsuario = \App\Models\Reserva::where('lector_id', $lector->id)
-                    ->where('estado', 'Pendiente')
-                    ->pluck('libro_id')->toArray();
+    $esLector = auth()->check() && auth()->user()->isLector();
+
+    if ($esLector) {
+        $lector = \App\Models\Lector::where(
+            'email',
+            auth()->user()->email
+        )->first();
+
+        if ($lector) {
+            // Préstamos activos del lector
+            $prestamosUsuario = \App\Models\Prestamo::where(
+                'lector_id',
+                $lector->id
+            )
+                ->whereIn('estado', ['Solicitado', 'Aprobado', 'Prestado'])
+                ->pluck('libro_id')
+                ->toArray();
+
+            // Reservas pendientes
+            $reservasUsuario = \App\Models\Reserva::where(
+                'lector_id',
+                $lector->id
+            )
+                ->where('estado', 'Pendiente')
+                ->pluck('libro_id')
+                ->toArray();
+
+            // Libros que el lector ya ha solicitado o leído
+            $librosLeidos = \App\Models\Prestamo::where(
+                'lector_id',
+                $lector->id
+            )->pluck('libro_id')->toArray();
+
+            // No recomendar libros que ya tiene o que ya solicitó
+            $excluir = array_unique(array_merge(
+                $prestamosUsuario,
+                $reservasUsuario,
+                $librosLeidos
+            ));
+
+            // Obtener las categorías de los libros de su historial
+            $categoriasLeidas = \App\Models\Prestamo::where(
+                'lector_id',
+                $lector->id
+            )
+                ->with('libro:id,categoria_id')
+                ->get()
+                ->pluck('libro.categoria_id')
+                ->filter()
+                ->unique()
+                ->values()
+                ->toArray();
+
+            // Recomendaciones según sus categorías favoritas
+            if (!empty($categoriasLeidas)) {
+                $recomendados = Libro::with([
+                    'categoria',
+                    'autor',
+                    'resenas'
+                ])
+                    ->whereIn('categoria_id', $categoriasLeidas)
+                    ->whereNotIn('id', $excluir)
+                    ->latest()
+                    ->take(6)
+                    ->get();
+            }
+
+            // Si no hay historial o no hay coincidencias,
+            // mostrar libros populares
+            if ($recomendados->isEmpty()) {
+                $recomendados = Libro::with([
+                    'categoria',
+                    'autor',
+                    'resenas'
+                ])
+                    ->withCount('prestamos')
+                    ->whereNotIn('id', $excluir)
+                    ->orderByDesc('prestamos_count')
+                    ->latest()
+                    ->take(6)
+                    ->get();
             }
         }
-
-        return view('libros.index', compact('libros', 'buscar', 'prestamosUsuario', 'reservasUsuario'));
     }
+
+    return view('libros.index', compact(
+        'libros',
+        'buscar',
+        'prestamosUsuario',
+        'reservasUsuario',
+        'recomendados',
+        'esLector'
+    ));
+}
 
     public function create()
     {

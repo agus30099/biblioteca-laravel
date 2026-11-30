@@ -326,6 +326,90 @@
             </div>
         </div>
     </div>
+
+@if(auth()->user()->isLector() && $recomendados->isNotEmpty())
+
+    <div class="mt-4 mb-4">
+        <div class="loans-card">
+
+            <div class="loans-card-header">
+                <h5>
+                    <i class="bi bi-stars me-2"></i>
+                    Libros recomendados para ti
+                </h5>
+                <small>Descubre nuevas lecturas basadas en tus préstamos anteriores.</small>
+            </div>
+
+            <div class="loans-card-body">
+                <div class="row g-4">
+
+                    @foreach($recomendados as $libro)
+
+                        <div class="col-12 col-sm-6 col-lg-3">
+
+                            <div class="h-100 p-3"
+                                 style="background:#F5F0E6; border:1px solid #e5dccd; border-radius:13px;">
+
+                                <div class="text-center mb-3">
+
+                                    <img
+                                        src="https://covers.openlibrary.org/b/isbn/{{ str_replace('-', '', $libro->isbn) }}-M.jpg"
+                                        alt="Portada de {{ $libro->titulo }}"
+                                        loading="lazy"
+                                        style="width:120px; height:170px; object-fit:cover; border-radius:8px; box-shadow:0 3px 8px rgba(0,0,0,.18);"
+                                        onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                                    >
+
+                                    <div style="width:120px; height:170px; margin:auto; background:#e9e2d5; color:#145A45; border-radius:8px; display:none; align-items:center; justify-content:center; flex-direction:column;">
+                                        <i class="bi bi-book" style="font-size:40px;"></i>
+                                        <small>Sin portada</small>
+                                    </div>
+
+                                </div>
+
+                                <h6 class="fw-bold mb-2" style="color:#0D4032;">
+                                    {{ $libro->titulo }}
+                                </h6>
+
+                                <p class="small mb-2" style="color:#766656;">
+                                    <i class="bi bi-person me-1"></i>
+                                    {{ $libro->autor->nombre ?? 'Sin autor' }}
+                                </p>
+
+                                <p class="small mb-2" style="color:#766656;">
+                                    <i class="bi bi-tag me-1"></i>
+                                    {{ $libro->categoria->nombre ?? 'Sin categoría' }}
+                                </p>
+
+                                <p class="small mb-3" style="color:#766656;">
+                                    <i class="bi bi-box-seam me-1"></i>
+                                    {{ $libro->stock }} disponibles
+                                </p>
+
+                                <a href="{{ route('libros.index', ['buscar' => $libro->titulo]) }}"
+                                   class="btn btn-sm w-100"
+                                   style="background:#145A45; color:white; border-radius:8px;">
+                                    <i class="bi bi-eye me-1"></i>
+                                    Ver libro
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                    @endforeach
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+@endif
+
+
+
+
 </div>
 
 @endsection
