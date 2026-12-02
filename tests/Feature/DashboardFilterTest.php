@@ -39,7 +39,7 @@ class DashboardFilterTest extends TestCase
         ] as $index => [$titulo, $categoriaLibro, $cantidad]) {
             $libro = Libro::create([
                 'titulo' => $titulo,
-                'isbn' => '978000000000' . $index,
+                'isbn' => '978000000000'.$index,
                 'stock' => 1,
                 'categoria_id' => $categoriaLibro->id,
             ]);
