@@ -4,6 +4,10 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use App\Models\Lector;
+use App\Models\User;
 
 class AuthController extends Controller
 {
@@ -44,23 +48,33 @@ class AuthController extends Controller
     }
 
     public function register(Request $request) {
-        // 1. Validar los datos
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
-            'password' => 'required|min:6|confirmed', // confirmed busca un campo password_confirmation
+            'password' => 'required|min:6|confirmed',
         ]);
 
-        // 2. Crear el usuario con rol de 'lector'
-        $user = \App\Models\User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => \Illuminate\Support\Facades\Hash::make($request->password),
-            'role' => 'lector', // Se registran como lectores
-        ]);
+        $nombreCompleto = preg_split('/\s+/', trim($validated['name']), 2);
+        $nombre = $nombreCompleto[0];
+        $apellido = $nombreCompleto[1] ?? 'No especificado';
 
-        // 3. Iniciar sesión automáticamente
-        \Illuminate\Support\Facades\Auth::login($user);
+        $user = DB::transaction(function () use ($validated, $nombre, $apellido) {
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'role' => 'lector',
+            ]);
+
+            Lector::firstOrCreate(
+                ['email' => $validated['email']],
+                ['nombre' => $nombre, 'apellido' => $apellido]
+            );
+
+            return $user;
+        });
+
+        Auth::login($user);
 
         return redirect()->route('libros.index')->with('success', '¡Bienvenido a la biblioteca! Tu cuenta ha sido creada.');
     }

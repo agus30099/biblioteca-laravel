@@ -242,6 +242,35 @@
         </div>
 
         <div class="panel-body">
+            <form action="{{ route('dashboard') }}" method="GET" class="row g-3 align-items-end mb-4">
+                <div class="col-sm-4 col-md-3">
+                    <label for="limite" class="form-label">Mostrar mejores</label>
+                    <select name="limite" id="limite" class="form-select">
+                        @foreach([3, 5, 10] as $limite)
+                            <option value="{{ $limite }}" @selected($limiteGrafico === $limite)>
+                                {{ $limite }} libros
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-sm-5 col-md-5">
+                    <label for="categoria_id" class="form-label">Categoría</label>
+                    <select name="categoria_id" id="categoria_id" class="form-select">
+                        <option value="">Todas las categorías</option>
+                        @foreach($categorias as $categoria)
+                            <option value="{{ $categoria->id }}" @selected((string) $categoriaSeleccionada === (string) $categoria->id)>
+                                {{ $categoria->nombre }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-sm-3 col-md-4">
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-funnel me-1"></i> Aplicar filtros
+                    </button>
+                    <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary">Limpiar</a>
+                </div>
+            </form>
 
             @if(count($titulosGrafico) > 0)
                 <div class="chart-container">
@@ -250,9 +279,9 @@
             @else
                 <div class="empty-state">
                     <i class="bi bi-graph-up"></i>
-                    <h6>No hay estadísticas disponibles</h6>
+                    <h6>No hay resultados para estos filtros</h6>
                     <p class="mb-0">
-                        Los datos aparecerán cuando se registren préstamos.
+                        Prueba otra categoría o vuelve a mostrar todas.
                     </p>
                 </div>
             @endif
@@ -345,11 +374,11 @@
         type: 'bar',
 
         data: {
-            labels: {!! json_encode($titulosGrafico) !!},
+            labels: @json($titulosGrafico),
 
             datasets: [{
                 label: 'Cantidad de préstamos',
-                data: {!! json_encode($cantidadesGrafico) !!},
+                data: @json($cantidadesGrafico),
 
                 backgroundColor: [
                     '#145A45',
