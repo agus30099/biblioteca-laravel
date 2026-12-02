@@ -36,10 +36,10 @@ class DashboardFilterTest extends TestCase
             ['Libro 3', $categoria, 2],
             ['Libro 4', $categoria, 1],
             ['Libro de Historia', $otraCategoria, 8],
-        ] as [$titulo, $categoriaLibro, $cantidad]) {
+        ] as $index => [$titulo, $categoriaLibro, $cantidad]) {
             $libro = Libro::create([
                 'titulo' => $titulo,
-                'isbn' => '978' . str_pad((string) random_int(1, 9999999999), 10, '0', STR_PAD_LEFT),
+                'isbn' => '978000000000' . $index,
                 'stock' => 1,
                 'categoria_id' => $categoriaLibro->id,
             ]);
