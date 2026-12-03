@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Libro;
-use App\Models\Lector;
-use App\Models\Prestamo;
 use App\Models\Categoria;
+use App\Models\Lector;
+use App\Models\Libro;
+use App\Models\Prestamo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
