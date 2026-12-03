@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('title', 'Catálogo de Libros')
@@ -76,7 +77,6 @@
         background: #F5F0E6;
         color: #145A45;
         border-radius: 7px;
-        display: none;
         align-items: center;
         justify-content: center;
         font-size: 25px;
@@ -172,10 +172,12 @@
     </div>
 @endif
 
-<!--Mensaje de Éxito -->
+{{-- Mensaje de éxito --}}
 @if (session('success'))
     <div class="alert alert-success alert-dismissible fade show rounded-3">
-        <i class="bi bi-check-circle me-2"></i> {{ session('success') }}
+        <i class="bi bi-check-circle me-2"></i>
+        {{ session('success') }}
+
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
 @endif
@@ -196,7 +198,6 @@
         @auth
             @if(auth()->user()->isStaff())
 
-                <!-- ✅ CORREGIDO: Solo un botón de exportar, y envía la búsqueda actual -->
                 <a href="{{ route('libros.export', ['buscar' => $buscar]) }}"
                    class="btn btn-outline-light catalog-btn">
                     <i class="bi bi-file-earmark-excel me-1"></i>
@@ -283,26 +284,38 @@
                                 #{{ $libro->id }}
                             </td>
 
+                            {{-- PORTADA LOCAL, SIN INTERNET --}}
                             <td>
-                                <img
-                                    src="https://covers.openlibrary.org/b/isbn/{{ str_replace('-', '', $libro->isbn) }}-M.jpg"
-                                    class="book-cover"
-                                    alt="Portada de {{ $libro->titulo }}"
-                                    loading="lazy"
-                                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-                                >
+                                @php
+                                    $isbnLimpio = preg_replace('/[^0-9Xx]/', '', $libro->isbn);
+                                    $portada = 'images/libros/' . $isbnLimpio . '.jpg';
+                                @endphp
 
-                                <div class="book-cover-placeholder">
-                                    <i class="bi bi-book"></i>
-                                </div>
+                                @if(file_exists(public_path($portada)))
+                                    <img
+                                        src="{{ asset($portada) }}"
+                                        class="book-cover"
+                                        alt="Portada de {{ $libro->titulo }}"
+                                    >
+                                @else
+                                    <div class="book-cover-placeholder d-flex">
+                                        <i class="bi bi-book"></i>
+                                    </div>
+                                @endif
                             </td>
 
                             <td>
                                 <span class="book-title">{{ $libro->titulo }}</span>
                                 <br>
-                                <!-- ✅ NUEVO: Mostrar estrellas -->
-                                @php $promedio = round($libro->promedioCalificacion(), 1); @endphp
-                                <div class="text-warning small mt-1" title="{{ $promedio }} de 5 estrellas">
+
+                                {{-- Calificaciones --}}
+                                @php
+                                    $promedio = round($libro->promedioCalificacion(), 1);
+                                @endphp
+
+                                <div class="text-warning small mt-1"
+                                     title="{{ $promedio }} de 5 estrellas">
+
                                     @for($i = 1; $i <= 5; $i++)
                                         @if($i <= $promedio)
                                             <i class="bi bi-star-fill"></i>
@@ -312,7 +325,10 @@
                                             <i class="bi bi-star"></i>
                                         @endif
                                     @endfor
-                                    <span class="text-muted ms-1">({{ $libro->resenas->count() }})</span>
+
+                                    <span class="text-muted ms-1">
+                                        ({{ $libro->resenas->count() }})
+                                    </span>
                                 </div>
                             </td>
 
@@ -340,8 +356,9 @@
 
                                     @if(auth()->user()->isStaff())
 
-                                        <!-- Botones de Staff (Admin/Bibliotecario) -->
+                                        {{-- Botones de administrador --}}
                                         @if(auth()->user()->role === 'admin')
+
                                             <a href="{{ route('libros.edit', $libro) }}"
                                                class="btn btn-sm btn-outline-gold"
                                                title="Editar libro">
@@ -352,96 +369,184 @@
                                                   method="POST"
                                                   class="d-inline"
                                                   onsubmit="return confirm('¿Eliminar libro?')">
+
                                                 @csrf
                                                 @method('DELETE')
+
                                                 <button type="submit" class="btn btn-sm btn-outline-danger">
                                                     <i class="bi bi-trash"></i> Eliminar
                                                 </button>
+
                                             </form>
+
                                         @endif
 
                                     @else
 
-                                         <!-- Botones de Lector -->
+                                        {{-- Botones de lector --}}
                                         @if(in_array($libro->id, $prestamosUsuario))
-                                            <!-- Si ya lo tiene solicitado o prestado -->
+
                                             <span class="badge bg-primary py-2 px-3">
-                                                <i class="bi bi-hourglass-split me-1"></i> En proceso
+                                                <i class="bi bi-hourglass-split me-1"></i>
+                                                En proceso
                                             </span>
+
                                         @elseif(in_array($libro->id, $reservasUsuario))
-                                            <!-- Si ya lo tiene reservado -->
+
                                             <span class="badge bg-info text-dark py-2 px-3">
-                                                <i class="bi bi-bookmark-check me-1"></i> Reservado
+                                                <i class="bi bi-bookmark-check me-1"></i>
+                                                Reservado
                                             </span>
+
                                         @else
-                                            <!-- Si no lo tiene, mostrar los botones normales -->
+
                                             @if($libro->stock == 0)
-                                                <form action="{{ route('reservas.store') }}" method="POST" class="d-inline">
+
+                                                <form action="{{ route('reservas.store') }}"
+                                                      method="POST"
+                                                      class="d-inline">
+
                                                     @csrf
-                                                    <input type="hidden" name="libro_id" value="{{ $libro->id }}">
+
+                                                    <input type="hidden"
+                                                           name="libro_id"
+                                                           value="{{ $libro->id }}">
+
                                                     <button type="submit" class="btn btn-sm btn-gold">
-                                                        <i class="bi bi-bookmark-plus"></i> Reservar
+                                                        <i class="bi bi-bookmark-plus"></i>
+                                                        Reservar
                                                     </button>
+
                                                 </form>
+
                                             @else
-                                                <form action="{{ route('prestamos.store') }}" method="POST" class="d-inline">
+
+                                                <form action="{{ route('prestamos.store') }}"
+                                                      method="POST"
+                                                      class="d-inline">
+
                                                     @csrf
-                                                    <input type="hidden" name="libro_id" value="{{ $libro->id }}">
-                                                    <input type="hidden" name="fecha_prestamo" value="{{ date('Y-m-d') }}">
+
+                                                    <input type="hidden"
+                                                           name="libro_id"
+                                                           value="{{ $libro->id }}">
+
+                                                    <input type="hidden"
+                                                           name="fecha_prestamo"
+                                                           value="{{ date('Y-m-d') }}">
+
                                                     <button type="submit" class="btn btn-sm btn-catalog">
-                                                        <i class="bi bi-hand-index"></i> Solicitar
+                                                        <i class="bi bi-hand-index"></i>
+                                                        Solicitar
                                                     </button>
+
                                                 </form>
+
                                             @endif
+
                                         @endif
 
-                                        <!-- Botón de Calificar -->
-                                        <button type="button" class="btn btn-sm btn-outline-warning mt-1" data-bs-toggle="modal" data-bs-target="#modalResena{{ $libro->id }}" title="Calificar libro">
-                                            <i class="bi bi-star"></i> Calificar
+                                        {{-- Botón de calificar --}}
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-warning mt-1"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalResena{{ $libro->id }}"
+                                                title="Calificar libro">
+
+                                            <i class="bi bi-star"></i>
+                                            Calificar
+
                                         </button>
 
-                                        <!-- Modal de Calificación -->
-                                        <div class="modal fade" id="modalResena{{ $libro->id }}" tabindex="-1">
+                                        {{-- Modal de calificación --}}
+                                        <div class="modal fade"
+                                             id="modalResena{{ $libro->id }}"
+                                             tabindex="-1">
+
                                             <div class="modal-dialog text-start">
                                                 <div class="modal-content">
-                                                    <form action="{{ route('resenas.store', $libro) }}" method="POST">
+
+                                                    <form action="{{ route('resenas.store', $libro) }}"
+                                                          method="POST">
+
                                                         @csrf
+
                                                         <div class="modal-header bg-warning text-dark">
-                                                            <h5 class="modal-title">Calificar: {{ $libro->titulo }}</h5>
-                                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                            <h5 class="modal-title">
+                                                                Calificar: {{ $libro->titulo }}
+                                                            </h5>
+
+                                                            <button type="button"
+                                                                    class="btn-close"
+                                                                    data-bs-dismiss="modal">
+                                                            </button>
                                                         </div>
+
                                                         <div class="modal-body">
+
                                                             <div class="mb-3">
-                                                                <label class="form-label text-dark">Calificación:</label>
-                                                                <select name="calificacion" class="form-select" required>
+                                                                <label class="form-label text-dark">
+                                                                    Calificación:
+                                                                </label>
+
+                                                                <select name="calificacion"
+                                                                        class="form-select"
+                                                                        required>
+
                                                                     <option value="5">⭐⭐⭐⭐⭐ Excelente</option>
                                                                     <option value="4">⭐⭐⭐⭐ Muy bueno</option>
                                                                     <option value="3">⭐⭐⭐ Bueno</option>
                                                                     <option value="2">⭐⭐ Regular</option>
                                                                     <option value="1">⭐ Malo</option>
+
                                                                 </select>
                                                             </div>
+
                                                             <div class="mb-3">
-                                                                <label class="form-label text-dark">Comentario (opcional):</label>
-                                                                <textarea name="comentario" class="form-control" rows="3" placeholder="¿Qué te pareció el libro?"></textarea>
+                                                                <label class="form-label text-dark">
+                                                                    Comentario (opcional):
+                                                                </label>
+
+                                                                <textarea name="comentario"
+                                                                          class="form-control"
+                                                                          rows="3"
+                                                                          placeholder="¿Qué te pareció el libro?"></textarea>
                                                             </div>
+
                                                         </div>
+
                                                         <div class="modal-footer">
-                                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                                                            <button type="submit" class="btn btn-warning">Enviar Calificación</button>
+
+                                                            <button type="button"
+                                                                    class="btn btn-secondary"
+                                                                    data-bs-dismiss="modal">
+                                                                Cancelar
+                                                            </button>
+
+                                                            <button type="submit" class="btn btn-warning">
+                                                                Enviar Calificación
+                                                            </button>
+
                                                         </div>
+
                                                     </form>
+
                                                 </div>
                                             </div>
+
                                         </div>
 
                                     @endif
 
                                 @else
 
-                                    <!-- Si es invitado (No logueado) -->
-                                    <a href="{{ route('login') }}" class="btn btn-sm btn-outline-gold">
-                                        <i class="bi bi-box-arrow-in-right"></i> Inicia sesión
+                                    {{-- Invitados --}}
+                                    <a href="{{ route('login') }}"
+                                       class="btn btn-sm btn-outline-gold">
+
+                                        <i class="bi bi-box-arrow-in-right"></i>
+                                        Inicia sesión
+
                                     </a>
 
                                 @endauth
